@@ -127,22 +127,26 @@ def fazer_login_store2(ctx, page, cfg):
         page.wait_for_timeout(500)
 
     if twofa_part in page.url.lower():
-        print("[INFO] S2: Verificação 2FA solicitada...")
-        page.wait_for_timeout(1000)
-        page.get_by_text("E-mail", exact=True).click()
-        page.wait_for_timeout(500)
-        page.get_by_role("button", name="Continuar").click()
+        print("[INFO] S2: 2FA-1 selecionando canal...")
+        page.wait_for_timeout(1500)
+        page.get_by_text("E-mail").first.click(timeout=10000)
 
+        print("[INFO] S2: 2FA-2 clicando continuar...")
+        page.wait_for_timeout(500)
+        page.get_by_role("button", name="Continuar").click(timeout=10000)
+
+        print("[INFO] S2: 2FA-3 aguardando campo de código...")
         campo_codigo = page.get_by_placeholder("Código de verificação")
         campo_codigo.wait_for(timeout=15000)
 
+        print("[INFO] S2: 2FA-4 aguardando e-mail...")
         codigo = aguardar_codigo(cfg["gmail_from"], cfg["code_regex"], uid_anterior, timeout=60)
         if not codigo:
             raise RuntimeError("Timeout aguardando 2FA")
 
         campo_codigo.fill(codigo)
         page.wait_for_timeout(500)
-        page.get_by_role("button", name="Continuar").click()
+        page.get_by_role("button", name="Continuar").click(timeout=10000)
         page.wait_for_timeout(4000)
 
     with open(COOKIE_FILE, "w", encoding="utf-8") as f:
