@@ -1,0 +1,60 @@
+name: Web Checker
+
+on:
+  schedule:
+    - cron: '*/15 0-3,9-23 * * *'
+    - cron: '0,15 4 * * *'
+    - cron: '30,45 8 * * *'
+  workflow_dispatch:
+
+jobs:
+  run-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install playwright requests
+          playwright install chromium
+
+      - name: Restore session cache
+        uses: actions/cache/restore@v4
+        with:
+          path: session_cookies.json
+          key: session-cookies-latest
+          restore-keys: |
+            session-cookies-
+
+      - name: Run check 1
+        env:
+          STORE1_USER: ${{ secrets.STORE1_USER }}
+          STORE1_PASS: ${{ secrets.STORE1_PASS }}
+          STORE2_USER: ${{ secrets.STORE2_USER }}
+          STORE2_PASS: ${{ secrets.STORE2_PASS }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASS: ${{ secrets.GMAIL_APP_PASS }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          CONFIG_LOJAS: ${{ secrets.CONFIG_LOJAS }}
+        run: python monitor.py
+
+      - name: Run check 2
+        if: always()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          CONFIG_AMAZON: ${{ secrets.CONFIG_AMAZON }}
+        run: python monitor_amazon.py
+
+      - name: Save session cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: session_cookies.json
+          key: session-cookies-${{ github.run_id }}
