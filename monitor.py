@@ -136,15 +136,21 @@ def fazer_login_store2(ctx, page, cfg):
         page.get_by_role("button", name="Continuar").click(timeout=10000)
 
         print("[INFO] S2: 2FA-3 aguardando campo de código...")
-        campo_codigo = page.get_by_placeholder("Código de verificação")
-        campo_codigo.wait_for(timeout=15000)
+        page.wait_for_timeout(2000)
+        campo_codigo = page.locator(
+            'input[placeholder*="código" i], input[placeholder*="codigo" i], '
+            'input[type="tel"]:visible, input[type="number"]:visible, input[type="text"]:visible'
+        ).first
+        campo_codigo.wait_for(state="visible", timeout=15000)
 
         print("[INFO] S2: 2FA-4 aguardando e-mail...")
         codigo = aguardar_codigo(cfg["gmail_from"], cfg["code_regex"], uid_anterior, timeout=60)
         if not codigo:
             raise RuntimeError("Timeout aguardando 2FA")
 
-        campo_codigo.fill(codigo)
+        print("[INFO] S2: 2FA-5 preenchendo código...")
+        campo_codigo.click()
+        page.keyboard.type(codigo, delay=80)
         page.wait_for_timeout(500)
         page.get_by_role("button", name="Continuar").click(timeout=10000)
         page.wait_for_timeout(4000)
